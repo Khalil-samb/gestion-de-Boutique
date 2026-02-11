@@ -1,13 +1,15 @@
 import mysql.connector
 from datetime import datetime
+import hashlib
+import getpass
 
 
 # Établir une connexion
 connexion = mysql.connector.connect(    
 host="localhost",    
 user="root", # nom d'utilisateur MySQL    
-password="Root@1234", # mot de passe MySQL    
-database="Boutique"
+password="Dieng", # mot de passe MySQL    
+database="supply_system_khalil"
 )
 if connexion.is_connected():
     print("Connected to MySQL database")
@@ -165,7 +167,7 @@ def suppression():
             delete_produit(id_choix)
 
         elif choix == "3":
-            id_choix = input("Entrez l'ID de l'historique du mouvement à supprimer: ")
+            id_choix = input("Entrez l'ID de l'historique du mouvement à supprimer : ")
             delete_mouvement(id_choix)
 
         elif choix =="0":
@@ -174,9 +176,76 @@ def suppression():
         else:
             print("Choix invalide, réessayez.")
 
+def hashpassword(password):
+    """Hash a password"""
+    return hashlib.sha256(password.encode()).hexdigest()
 
+
+def signup():
+    """Sign up"""
+    print("==Sign up==")
+    try:
+        cursor =connexion.cursor()
+        firstname = input("Firstname : ").capitalize()
+        lastname =  input("Lastname : ").upper()
+        email = input("Email : ")
+        password = getpass.getpass("Password : ")
+        query = """INSERT INTO Utilisateurs(nom, prenom) VALUES (%s, %s)"""
+        cursor.execute(query, (firstname, lastname,))
+        user_id = cursor.lastrowid
+        hashed_password = hashpassword(password)
+        cred_query = """INSERT INTO Comptes(id_utilisateur,email, mot_de_passe) VALUES (%s,%s, %s)"""
+        cursor.execute(cred_query, (user_id, email, hashed_password))
+        connexion.commit()
+        print("Success")
+        cursor.close()
+    except Exception as e:
+        print(f"This exception occurs {e} ")
+
+def change_user_into_admin():
+    """Change user's type into admin"""
+    try:
+        cursor = connexion.cursor()
+        email = input("Veuillez donner l'email de l'utilisateur dont vous voulez modifier le type : ")
+        cred_query = """SELECT email, id_utilisateur FROM Comptes WHERE email = %s"""
+        query = """UPDATE Utilisateurs SET type_utilisateur = %s WHERE id_utilisateur = %s"""
+        cursor.execute(cred_query, (email,))
+        current_user = cursor.fetchone()
+        user_id = current_user[1]
+        if current_user :
+            cursor.execute(query, ("admin",user_id,))
+            connexion.commit()
+            print("Success")
+        elif current_user is None :
+            print("Email not found.")
+    except Exception as e :
+        print(f"This error occurs")
+
+
+
+def signin():
+    """Sign in"""
+    print("==Sign in==")
+    try:
+        cursor =connexion.cursor()
+        email = input("Email : ")
+        password = getpass.getpass("Password : ")
+        query = """SELECT * FROM Comptes WHERE email = %s and mot_de_passe = %s"""
+        cursor.execute(query, (email, password))
+        for row in cursor.fetchone():
+            if row :
+                menu()
+        connexion.commit()
+        print("Success")
+        cursor.close()
+    except Exception as e:
+        print(f"Access denied. Try again !")
+
+
+
+
+            
 def menu():
-    """creation du menu principale qui regoupe toute les fonctions créer"""
     while True:
         print("\n==== Menu de suivi de la boutique =====")
         print("1. Ajouter une catégorie")
@@ -236,6 +305,24 @@ def menu():
             print("Choix invalide, réessayez.")
 
 
-menu()
+def menu_authentication():
+    """creation du menu principale qui regoupe toute les fonctions créer"""
+    while True :
+        print("==Authentication== \
+            1. S'inscrire \
+            2. Se connecter \
+            3. Quitter")
+        first_choice = input("Veuillez choisir un numéro: ").strip()
+        match (first_choice):
+            case "1":
+                signup()
+                break;
+            case "2":
+                signin()
+            case "3":
+                exit()
+            case "4":
+                change_user_into_admin()
+                break;
 
-
+menu_authentication()
