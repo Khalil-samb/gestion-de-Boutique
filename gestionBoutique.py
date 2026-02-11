@@ -227,20 +227,20 @@ def signin():
     """Sign in"""
     print("==Sign in==")
     try:
-        cursor =connexion.cursor()
+        cursor =connexion.cursor(dictionary=True)
         email = input("Email : ")
         password = getpass.getpass("Password : ")
-        query = """SELECT * FROM Comptes WHERE email = %s and mot_de_passe = %s"""
-        cursor.execute(query, (email, password))
-        for row in cursor.fetchone():
-            if row :
-                menu()
-        connexion.commit()
-        print("Success")
-        cursor.close()
+        query = """SELECT * FROM Comptes c JOIN Utilisateurs u ON u.id_utilisateur = c.id_utilisateur   WHERE email = %s and mot_de_passe = %s"""
+        hashed_password = hashpassword(password)
+        cursor.execute(query, (email, hashed_password))
+        row = cursor.fetchone()
+        if row and row["type_utilisateur"] == "admin":
+            menu()
+        else :
+            menu_user()
+            cursor.close()
     except Exception as e:
         print(f"Access denied. Try again !")
-
 
 
 
@@ -305,6 +305,41 @@ def menu():
             print("Choix invalide, réessayez.")
 
 
+
+def menu_user():
+    while True:
+        print("\n==== Menu de suivi de la boutique =====")
+        print("1. Afficher les catégories")
+        print("2. Afficher l'historique des mouvements")
+        print("3. Afficher les produits")
+        print("4. Afficher les produits avec leur catégorie")
+        print("5. Alerte stock (< 5)")
+        print("0. Quitter")
+
+        choix = input("Veuillez choisir un numéro: ").strip()
+
+        if choix == "1":
+            read_categories()
+
+        elif choix == "2":
+            read_mouvements()
+
+        elif choix == "3":
+            read_produit()
+
+        elif choix == "4":
+            produit_categories()
+
+        elif choix == "5":
+            alert_stock()
+            
+        elif choix == "0":
+            print("Au revoir !!!")
+            break
+
+        else:
+            print("Choix invalide, réessayez.")
+
 def menu_authentication():
     """creation du menu principale qui regoupe toute les fonctions créer"""
     while True :
@@ -325,4 +360,4 @@ def menu_authentication():
                 change_user_into_admin()
                 break;
 
-menu_authentication()
+signin()
